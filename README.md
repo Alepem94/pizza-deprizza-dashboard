@@ -24,16 +24,27 @@ npm run dev
 
 Abre `http://127.0.0.1:5173`. La contraseña ingresada determina el rol; no hay selector de rol ni contraseñas incorporadas al frontend. La sesión dura 12 horas; cambiar las contraseñas invalida las sesiones previas.
 
-## Publicación en Vercel
+## Google Drive y contraseñas en Vercel
 
-1. Importa este repositorio como proyecto Vite. Se usa `npm run build` y el directorio `dist`, con una función Node en `api/index.js`.
-2. Integra una base **Upstash Redis** desde Marketplace y configura en el servidor `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`. También pueden usarse credenciales de una base ya creada. No se crea ni contrata una base automáticamente con este repositorio.
-3. Configura las dos contraseñas y `SESSION_SECRET` en las variables de entorno del servidor. No uses prefijo `VITE_`. Conserva `CONTENT_NAMESPACE=pizza-deprizza:v1`; separa namespaces o bases entre Preview y Production para que pruebas no alteren comentarios del cliente.
-4. Configura `SHEET_ID=1L4D2uoSel4MPh059J1i3kfXhdSXBZtB0_i94vbBwtEU`. Ese ID ya es el valor predeterminado del código.
-5. El Sheet debe permitir lectura mediante enlace o publicación CSV. El dashboard no escribe en él. La contraseña protege el dashboard y su API; no cambia los permisos del archivo de Google.
-6. Despliega y valida el flujo de edición, guardado y lectura de cliente desde otro navegador.
+El almacenamiento compartido usa **Google Drive + Apps Script**. Las imágenes se guardan como archivos binarios privados y los hallazgos como un documento JSON por mes. Las métricas siguen viniendo del Sheet; no se escriben hallazgos en él.
 
-En producción se exige almacenamiento compartido: nunca se usa el disco temporal de Vercel ni `localStorage` como sustituto. Si falta configurar la base, la aplicación muestra el error y no indica que se guardó correctamente. La infraestructura y su configuración real quedan pendientes hasta realizar esos pasos.
+Sigue la guía [Conectar Google Drive y configurar las contraseñas](docs/GOOGLE_DRIVE_SETUP.md). Incluye el código que debes copiar, la autorización del script, la implementación `/exec`, las propiedades y las variables de Vercel.
+
+El proyecto de Vercel conserva `npm run build`, el directorio `dist` y la función Node `api/index.js`. Para activar el guardado, autoriza y publica el script [`google-apps-script/Code.gs`](google-apps-script/Code.gs) en tu cuenta y configura:
+
+| Variable de Vercel | Uso |
+| --- | --- |
+| `ADMIN_PASSWORD` | Contraseña del equipo que edita. |
+| `CLIENT_PASSWORD` | Contraseña distinta para el cliente. |
+| `SESSION_SECRET` | Clave aleatoria de sesiones, mínimo 32 caracteres. |
+| `GOOGLE_STORAGE_URL` | URL `/exec` de Apps Script. |
+| `GOOGLE_STORAGE_SECRET` | Valor de `STORAGE_SECRET` generado en Apps Script. |
+| `CONTENT_NAMESPACE` | `pizza-deprizza:v1`; usa otro para Preview. |
+| `SHEET_ID` | `1L4D2uoSel4MPh059J1i3kfXhdSXBZtB0_i94vbBwtEU` |
+
+Guarda contraseñas y claves sólo en el servidor; nunca uses prefijo `VITE_`. Upstash ya no se utiliza. En Vercel no hay fallback a disco temporal ni `localStorage`. Si la conexión falla, se muestra el error.
+
+El Sheet debe permitir lectura mediante enlace o publicación CSV. Los archivos de Drive permanecen privados: los sirve la API del dashboard después de validar la sesión. Apps Script comprueba una firma HMAC y antigüedad de la solicitud antes de acceder a los datos. La configuración de la cuenta y la prueba real de extremo a extremo quedan pendientes hasta autorizar el script y guardar esas variables.
 
 ## Datos del Sheet
 
@@ -57,7 +68,7 @@ La hoja revisada estaba vacía de registros al iniciar la adaptación. Sin regis
 
 - Los foquitos junto a títulos, KPIs y gráficas permiten agregar varios bloques por punto. También se pueden crear puntos con nombre desde la franja superior de cada sección.
 - Cada punto admite títulos, subtítulos, párrafos, viñetas, numeración, color, tamaño, negrita, cursiva, subrayado e imágenes opcionales. El formato se aplica al bloque completo. Los bloques se pueden ordenar y eliminar.
-- Imágenes PNG, JPG o WebP de hasta 650 KB cada una; máximo 2.5 MB de contenido por periodo, 120 puntos y 50 bloques por punto. Las imágenes se guardan junto al contenido y no dependen de un enlace temporal.
+- Imágenes PNG, JPG o WebP de hasta 2 MB cada una, guardadas por separado en Drive. El máximo de 2.5 MB por periodo se aplica al texto y formato, no al total de imágenes. Se mantienen 120 puntos y 50 bloques por punto/sección. La capacidad total depende del espacio disponible en la cuenta de Google.
 - Haz clic en **Guardar hallazgos** o **Guardar comentarios** para compartir los cambios. Cerrar sin guardar solicita descartar el borrador del popover. No hay publicación separada: lo guardado queda visible al cliente.
 - El contenido se identifica por mes, página y tarjeta. Los modos de rango no muestran hallazgos mensuales para evitar atribuirlos a otro periodo.
 - Aprendizajes y recomendaciones se editan en su sección y permanecen visibles, sin popover. **Ver como cliente** oculta las herramientas; la contraseña de cliente tiene además permisos de sólo lectura en el servidor.
@@ -71,7 +82,7 @@ npm test
 npm run build
 ```
 
-Las pruebas cubren el mapeo del Sheet, separación de métricas de video, sesiones firmadas, permisos de lectura y escritura, validación de contenido, guardado compartido y conflictos. La integración de API se prueba en proceso, sin llamadas de red. GitHub Actions ejecuta pruebas y compilación en cada push a `main`.
+Las pruebas cubren el mapeo del Sheet, separación de métricas de video, sesiones firmadas, permisos de lectura y escritura, validación de contenido, guardado compartido y conflictos. La integración de API y el código real de Apps Script se prueban en proceso con servicios de Google simulados, sin llamadas de red. Se verifican firmas, archivos binarios, reutilización de imágenes, acceso privado y límites de intentos. Estas pruebas no sustituyen la prueba con tu cuenta autorizada. GitHub Actions ejecuta pruebas y compilación en cada push a `main`.
 
 ## Procedencia
 

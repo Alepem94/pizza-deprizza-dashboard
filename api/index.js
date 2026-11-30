@@ -1,12 +1,12 @@
 import {passwordRole,signSession,getSession,sessionCookie} from '../server/auth.js'
-import {loadDocument,saveDocument,checkLoginLimit} from '../server/storage.js'
+import {loadDocument,saveDocument,checkLoginLimit,uploadImage,loadImage} from '../server/storage.js'
 import {validateDocument} from '../server/content.js'
 import {SHEETS,SHEET_ID} from '../src/utils/pizzaSheet.js'
 export async function bodyOf(req) {
-  if(req.body && typeof req.body==='object') return req.body
-  if(typeof req.body==='string') return JSON.parse(req.body)
+  if(req.body && typeof req.body==='object') {if(Buffer.byteLength(JSON.stringify(req.body))>2900000)throw Object.assign(new Error('Contenido demasiado grande'),{status:413});return req.body}
+  if(typeof req.body==='string') {if(Buffer.byteLength(req.body)>2900000)throw Object.assign(new Error('Contenido demasiado grande'),{status:413});return JSON.parse(req.body)}
   let body=''
-  for await(const chunk of req) {body+=chunk; if(Buffer.byteLength(body)>2600000) throw Object.assign(new Error('Contenido demasiado grande'),{status:413})}
+  for await(const chunk of req) {body+=chunk; if(Buffer.byteLength(body)>2900000) throw Object.assign(new Error('Contenido demasiado grande'),{status:413})}
   return body?JSON.parse(body):{}
 }
 export default async function handler(req,res) {
@@ -44,13 +44,26 @@ export default async function handler(req,res) {
       }))
       return send(200,{sheets:Object.fromEntries(pairs)})
     }
+    if(action==='image') {
+      const month=url.searchParams.get('month'),id=url.searchParams.get('id')
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || ''))return send(400,{error:'Selecciona un mes válido'})
+      if(req.method==='POST') {
+        if(session.role!=='editor')return send(403,{error:'El acceso de cliente sólo permite lectura'})
+        return send(200,await uploadImage(month,(await bodyOf(req)).src))
+      }
+      if(req.method!=='GET')return send(405,{error:'Método no permitido'})
+      if(!/^[a-f0-9]{64}$/.test(id || ''))return send(400,{error:'Imagen no válida'})
+      const image=await loadImage(month,id)
+      if(!['image/png','image/jpeg','image/webp'].includes(image.mime))return send(502,{error:'Formato de imagen no válido'})
+      res.statusCode=200;res.setHeader('Content-Type',image.mime);res.setHeader('Content-Disposition','inline');res.end(Buffer.from(image.base64,'base64'));return
+    }
     if(action==='notes') {
       const month=url.searchParams.get('month')
       if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) return send(400,{error:'Selecciona un mes válido'})
       if(req.method==='GET') return send(200,{document:await loadDocument(month)})
       if(req.method!=='PUT') return send(405,{error:'Método no permitido'})
       if(session.role!=='editor') return send(403,{error:'El acceso de cliente sólo permite lectura'})
-      const doc=validateDocument(await bodyOf(req))
+      const doc=validateDocument(await bodyOf(req),month)
       const saved=await saveDocument(month,doc)
       if(!saved) return send(409,{error:'Otro asesor guardó cambios en este periodo. Recarga el contenido antes de volver a editar.'})
       return send(200,{document:saved})

@@ -36,11 +36,11 @@ export function InsightPin({anchor,label}) {
   return <><button type="button" className={`insight-pin ${group?.blocks.length?'has-notes':''}`} title={`${ctx.canEdit?'Editar':'Ver'} hallazgos: ${label}`} aria-label={`${ctx.canEdit?'Editar':'Ver'} hallazgos: ${label}`} onClick={()=>setOpen(true)}><Lightbulb size={18}/>{group?.blocks.length>0&&<span className="sr-only">Con hallazgos</span>}</button>{open&&<NoteDialog key={`${ctx.month}:${id}`} id={id} label={label} onClose={()=>setOpen(false)}/>}</>
 }
 function NoteDialog({id,label,onClose}) {
-  const {doc,save,saving,canEdit}=useContext(Context),[blocks,setBlocks]=useState(()=>structuredClone(doc.groups[id]?.blocks || [newBlock()])),[error,setError]=useState(''),[dirty,setDirty]=useState(false)
-  const close=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Descartarlos?'))onClose()}
+  const {doc,save,saving,canEdit,month}=useContext(Context),[blocks,setBlocks]=useState(()=>structuredClone(doc.groups[id]?.blocks || [newBlock()])),[error,setError]=useState(''),[dirty,setDirty]=useState(false),[uploadBusy,setUploadBusy]=useState(false)
+  const close=()=>{if(uploadBusy){setError('Espera a que termine de subir la imagen.');return}if(!dirty||confirm('Hay cambios sin guardar. ¿Descartarlos?'))onClose()}
   const persist=async()=>{setError('');try{const groups={...doc.groups};if(blocks.length)groups[id]={label,blocks};else delete groups[id];await save({groups});setDirty(false);onClose()}catch(e){setError(e.message)}}
   useEffect(()=>{if(!dirty)return;const fn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',fn);return()=>window.removeEventListener('beforeunload',fn)},[dirty])
-  return <Dialog title={label} onClose={close}>{canEdit?<><BlockEditor blocks={blocks} onChange={b=>{setBlocks(b);setDirty(true)}}/>{error&&<p role="alert">{error}</p>}<footer><button disabled={saving} onClick={persist}>{saving?'Guardando…':'Guardar hallazgos'}</button><button disabled={saving} onClick={close}>Cancelar</button></footer></>:<RichBlocks blocks={doc.groups[id]?.blocks || []}/>}</Dialog>
+  return <Dialog title={label} onClose={close}>{canEdit?<><BlockEditor blocks={blocks} month={month} onBusyChange={setUploadBusy} onChange={b=>{setBlocks(b);setDirty(true)}}/>{error&&<p role="alert">{error}</p>}<footer><button disabled={saving||uploadBusy} onClick={persist}>{saving?'Guardando…':'Guardar hallazgos'}</button><button disabled={saving||uploadBusy} onClick={close}>Cancelar</button></footer></>:<RichBlocks blocks={doc.groups[id]?.blocks || []}/>}</Dialog>
 }
 export function PageInsights() {
   const ctx=useContext(Context),{pathname}=useLocation(),[name,setName]=useState('')
@@ -56,10 +56,10 @@ function CustomPin({id,label}) {
   return <><button className="custom-pin" onClick={()=>setOpen(true)}><Lightbulb size={18}/>{label}</button>{open&&<NoteDialog id={id} label={label} onClose={()=>setOpen(false)}/>}</>
 }
 export function Recommendations() {
-  const ctx=useContext(Context),[editing,setEditing]=useState(false),[blocks,setBlocks]=useState([]),[error,setError]=useState('')
+  const ctx=useContext(Context),[editing,setEditing]=useState(false),[blocks,setBlocks]=useState([]),[error,setError]=useState(''),[uploadBusy,setUploadBusy]=useState(false)
   if(!ctx?.month)return <p>Selecciona un mes para consultar los aprendizajes y recomendaciones.</p>
   if(!ctx.doc)return <p>{ctx.error?'No se pudieron cargar los comentarios.':'Cargando aprendizajes y recomendaciones…'}</p>
   const start=()=>{setBlocks(structuredClone(ctx.doc.recommendations));setEditing(true)}
   const save=async()=>{try{await ctx.save({recommendations:blocks});setEditing(false);setError('')}catch(e){setError(e.message)}}
-  return <section className="recommendations glass-card rounded-2xl p-6"><h1 className="text-2xl font-bold mb-4">Aprendizajes y recomendaciones</h1>{ctx.canEdit&&!editing&&<button onClick={start}>Editar comentarios</button>}{editing&&ctx.canEdit?<><BlockEditor blocks={blocks} onChange={setBlocks}/>{error&&<p role="alert">{error}</p>}<footer><button disabled={ctx.saving} onClick={save}>{ctx.saving?'Guardando…':'Guardar comentarios'}</button><button disabled={ctx.saving} onClick={()=>{if(confirm('¿Descartar los cambios sin guardar?'))setEditing(false)}}>Cancelar</button></footer></>:ctx.doc.recommendations.length?<RichBlocks blocks={ctx.doc.recommendations}/>:<p className="text-white/60 mt-4">Todavía no hay comentarios guardados para este periodo.</p>}</section>
+  return <section className="recommendations glass-card rounded-2xl p-6"><h1 className="text-2xl font-bold mb-4">Aprendizajes y recomendaciones</h1>{ctx.canEdit&&!editing&&<button onClick={start}>Editar comentarios</button>}{editing&&ctx.canEdit?<><BlockEditor blocks={blocks} month={ctx.month} onBusyChange={setUploadBusy} onChange={setBlocks}/>{error&&<p role="alert">{error}</p>}<footer><button disabled={ctx.saving||uploadBusy} onClick={save}>{ctx.saving?'Guardando…':'Guardar comentarios'}</button><button disabled={ctx.saving||uploadBusy} onClick={()=>{if(confirm('¿Descartar los cambios sin guardar?'))setEditing(false)}}>Cancelar</button></footer></>:ctx.doc.recommendations.length?<RichBlocks blocks={ctx.doc.recommendations}/>:<p className="text-white/60 mt-4">Todavía no hay comentarios guardados para este periodo.</p>}</section>
 }
