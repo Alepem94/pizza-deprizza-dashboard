@@ -20,7 +20,7 @@ const pctDelta = (act, ant) => {
 
 // ── Brand palette ──────────────────────────────────────────────────────────
 const BRAND_HEX = {
-  botanera: 'FF6B00', chamoy: 'A855F7', pacific: '3B82F6', default: '6366F1',
+  botanera: 'FF6B00', chamoy: 'A855F7', pacific: '3B82F6', default: 'ED343B',
 }
 const DARK_BG  = '1E293B'
 const ALT_ROW  = 'F8F9FD'
@@ -485,7 +485,7 @@ export async function exportDashboardData({ brandConfig, filteredData, allData, 
       { name: 'Interacciones',           val: v(act.interacciones),       antVal: v(ant.interacciones),       fmt: '#,##0' },
       { name: 'Impresiones',             val: v(act.impresiones),         antVal: v(ant.impresiones),         fmt: '#,##0' },
       { name: 'Publicaciones',           val: v(act.publicaciones),       antVal: v(ant.publicaciones),       fmt: '#,##0' },
-      { name: 'Engagement Rate',         val: v(act.engagement_rate)/100, antVal: null,                       fmt: '0.00%' },
+      { name: 'Engagement Rate',         val: v(act.engagement_rate), antVal: null,                       fmt: '0.00%' },
       { name: 'Inversión',               val: v(act.inversion),           antVal: v(ant.inversion),           fmt: '$#,##0.00' },
     ]
     if (plat === 'tiktok') {
@@ -856,7 +856,7 @@ export async function exportDashboardData({ brandConfig, filteredData, allData, 
         const row = ws.addRow([
           formatMonthShort(m),
           v(d.seguidores), v(d.nuevos_seguidores), v(d[alcF]),
-          v(d.interacciones), v(d.engagement_rate) / 100, v(d.inversion),
+          v(d.interacciones), v(d.engagement_rate), v(d.inversion),
         ])
         applyBody(row, 7, i % 2 === 1)
         row.getCell(2).numFmt = '#,##0'; row.getCell(3).numFmt = '#,##0'

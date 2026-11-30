@@ -61,6 +61,7 @@ export function normalizePizzaRow(original, sheet) {
     out.proyeccion = number(r.resultados)
     out.meta = number(r.resultados)
   }
+  if (sheet === 'sentiment') for (const name of ['positivo_pct','neutro_pct','negativo_pct']) if (out[name] !== undefined) out[name] *= 100
   if (sheet === 'proyecciones' && out.rtr !== undefined) {out.rtr *= 100;out.metrica_rtr = 'RTR'}
   // Completion views are not six-second views. Preserve them separately.
   return out

@@ -25,3 +25,7 @@ test('completion views never masquerade as six-second views; missing stays missi
  assert.equal(r.reproducciones_completas,500);assert.equal(r.views_6s,undefined);assert.equal(r.vtr,.1)
  assert.equal(number(''),undefined);assert.equal(number('0'),0);assert.equal(number('n/a'),undefined)
 })
+test('sentiment uses percentage points for the original gauge, while social rates use ratios',()=>{
+ const s=normalizePizzaRow({'año':2026,mes:11,positivo_pct:'75%',neutro_pct:.2,negativo_pct:'5%'},'sentiment')
+ assert.equal(s.positivo_pct,75);assert.equal(s.neutro_pct,20);assert.equal(s.negativo_pct,5)
+})

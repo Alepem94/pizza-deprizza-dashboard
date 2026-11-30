@@ -34,6 +34,7 @@ function aggregateRows(rows, extraFields = []) {
   const totalAlcance = safeNumber(result.alcance) || safeNumber(result.views)
   if (totalAlcance > 0) result.engagement_rate = totalInteracciones / totalAlcance
 
+  if (safeNumber(result.views) > 0 && result.reproducciones_completas !== undefined) result.vtr = result.reproducciones_completas / result.views
   return result
 }
 

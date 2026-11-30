@@ -251,7 +251,7 @@ export async function exportDashboardPDF({ editorialDocument,
     { label: 'Facebook Seg.',      value: fN(fbD.seguidores) },
     { label: 'Instagram Seg.',     value: fN(igD.seguidores) },
     { label: 'TikTok Views',       value: fN(ttD.views) },
-    { label: 'Engagement FB',      value: fP(fbD.engagement_rate) },
+    { label: 'Engagement FB',      value: fP(v(fbD.engagement_rate) * 100) },
   ]
   coverKPIs.forEach((kpi, i) => {
     const col = i % 2
@@ -408,7 +408,7 @@ export async function exportDashboardPDF({ editorialDocument,
       ['Interacciones',     fN(act.interacciones),      fN(ant.interacciones),     vari(v(act.interacciones),      v(ant.interacciones))],
       ['Impresiones',       fN(act.impresiones),        fN(ant.impresiones),       vari(v(act.impresiones),        v(ant.impresiones))],
       ['Publicaciones',     fN(act.publicaciones),      fN(ant.publicaciones),     vari(v(act.publicaciones),      v(ant.publicaciones))],
-      ['Engagement Rate',   fP(act.engagement_rate),    fP(ant.engagement_rate),   ''],
+      ['Engagement Rate',   fP(v(act.engagement_rate) * 100),    fP(v(ant.engagement_rate) * 100),   ''],
       ['Inversión',         fC(act.inversion),          fC(ant.inversion),         vari(v(act.inversion),          v(ant.inversion))],
     ]
     if (pc.key === 'tiktok') kpiRows.splice(3, 0, ['Reproducciones completas', fN(act.reproducciones_completas), fN(ant.reproducciones_completas), vari(v(act.reproducciones_completas), v(ant.reproducciones_completas))])
@@ -672,7 +672,7 @@ export async function exportDashboardPDF({ editorialDocument,
         ['Competidor', 'Seguidores', 'vs Mes Ant.', 'Engagement %'],
         comp.filter(c => c.red === red).map(c => {
           const a = cAnt.find(x => x.competidor === c.competidor && x.red === red)
-          return [c.competidor, fN(c.seguidores), a ? vari(v(c.seguidores), v(a.seguidores)) : '—', fP(c.engagement_pct)]
+          return [c.competidor, fN(c.seguidores), a ? vari(v(c.seguidores), v(a.seguidores)) : '—', fP(v(c.engagement_pct) * 100)]
         }),
         {
           headColor: palette.main,

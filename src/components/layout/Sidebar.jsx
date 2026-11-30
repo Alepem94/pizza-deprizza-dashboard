@@ -31,7 +31,7 @@ export function Sidebar({ brandConfig, theme, collapsed, setCollapsed, features 
 
   return (
     <aside
-      className={`fixed top-0 left-0 h-screen z-30 transition-all duration-300 sidebar-hideable ${
+      className={`fixed top-[46px] left-0 h-[calc(100vh-46px)] z-30 transition-all duration-300 sidebar-hideable ${
         collapsed ? 'w-20' : 'w-[260px]'
       }`}
       style={{

@@ -46,7 +46,7 @@ const fieldAliases = {
   
   // TikTok
   views: ['views', 'visualizaciones', 'vistas'],
-  reproducciones_completas: ['views6s', 'videocompletionrate'],
+  reproducciones_completas: ['reproduccionescompletas'],
   
   // Google Ads
   clics: ['clics', 'clicks'],

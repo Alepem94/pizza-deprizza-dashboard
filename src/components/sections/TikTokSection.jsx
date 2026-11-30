@@ -72,6 +72,8 @@ export function TikTokSection({
         <KPICard title="Interacciones"    value={safeNumber(data.interacciones)}     icon={Heart}      accentColor="#f43f5e"    variation={pctChange(data.interacciones, prevData?.interacciones)} variationYear={pctChange(data.interacciones, yearData?.interacciones)} delay={3} />
       </div>
 
+      {data.vtr !== undefined && <KPICard title="VTR completo" value={data.vtr * 100} suffix="%" icon={Eye} accentColor="#a78bfa" formatter={v => Number(v).toFixed(2)} variation={pctChange(data.vtr, prevData?.vtr)} variationYear={pctChange(data.vtr, yearData?.vtr)} />}
+
       {[
         safeNumber(data.engagement_rate) > 0,
         safeNumber(data.nuevos_seguidores) > 0,
